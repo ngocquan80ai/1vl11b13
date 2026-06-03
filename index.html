@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Học liệu Tương tác: Bài 13 - Sóng dừng</title>
+
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/vuedraggable@next/dist/vuedraggable.umd.min.js"></script>
+
+    <script>
+        window.MathJax = {
+            tex: {
+                inlineMath: [['$', '$'], ['\\(', '\\)']],
+                displayMath: [['$$', '$$'], ['\\[', '\\]']]
+            },
+            startup: { typeset: false }
+        };
+    </script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+    <style>
+        .animate-fade-in { animation: fadeIn 0.35s ease-in-out; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        [v-cloak] { display: none; }
+        body { background-color: #f8fafc; overflow-x: hidden; }
+        .math-box mjx-container { overflow-x: auto; overflow-y: hidden; max-width: 100%; }
+        
+        /* Hiệu ứng kéo thả */
+        .sortable-ghost { opacity: 0.4; border: 2px dashed #94a3b8; }
+        .drag-item { cursor: grab; }
+        .drag-item:active { cursor: grabbing; }
+        .no-select { user-select: none; -webkit-user-select: none; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 p-4 md:p-8 font-sans">
+
+    <div id="app" v-cloak class="max-w-6xl mx-auto bg-white rounded-xl shadow-xl overflow-hidden p-6 md:p-8 border border-slate-100 animate-fade-in">
+        
+        <h1 class="text-3xl font-extrabold text-center text-blue-700 mb-2 uppercase tracking-wide">
+            Bài 13: Sóng Dừng
+        </h1>
+        <p class="text-center text-gray-500 mb-8 font-medium">
+            Thí nghiệm tạo sóng dừng và Bản chất giao thoa của hiện tượng
+        </p>
+
+        <div class="flex flex-wrap justify-center gap-2 mb-8 border-b pb-4">
+            <button v-for="tab in tabs" :key="tab.id" @click="switchTab(tab.id)"
+                :class="['px-6 py-2.5 font-bold rounded-full transition-all duration-300', 
+                         activeTab === tab.id ? 'bg-blue-600 text-white shadow-md' : 'bg-gray-100 text-gray-600 hover:bg-blue-100 hover:text-blue-800']">
+                {{ tab.name }}
+            </button>
+        </div>
+
+        <div v-show="activeTab === 1" class="animate-fade-in space-y-6">
+            <h2 class="text-2xl font-bold text-blue-800 mb-4 text-center">Hoạt động: Phân biệt Nút Sóng và Bụng Sóng</h2>
+            <p class="text-center text-gray-600 mb-6">Em hãy kéo các thẻ mô tả <strong>trạng thái dao động</strong> và <strong>tính chất giao thoa</strong> vào đúng nhóm Nút sóng hoặc Bụng sóng.</p>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="md:col-span-2 lg:col-span-4 bg-slate-100 rounded-xl p-4 border border-slate-200 shadow-sm flex flex-col mb-4">
+                    <h3 class="text-lg font-bold text-slate-700 mb-3 text-center">Kho thẻ Đặc điểm</h3>
+                    <draggable v-model="dragData.unassigned" group="cards" item-key="id" class="flex flex-wrap gap-3 min-h-[60px] justify-center p-2">
+                        <template #item="{element}">
+                            <div class="drag-item bg-white px-4 py-3 rounded-lg border border-gray-300 shadow-sm text-sm font-medium text-gray-800 hover:shadow-md transition-shadow max-w-sm text-center cursor-move">
+                                {{ element.text }}
+                            </div>
+                        </template>
+                    </draggable>
+                </div>
+
+                <div class="bg-blue-50 rounded-xl p-4 border border-blue-200 shadow-sm flex flex-col md:col-span-1 lg:col-span-2">
+                    <h3 class="font-bold text-blue-800 text-lg mb-3 text-center border-b border-blue-200 pb-2">⚫ NÚT SÓNG</h3>
+                    <draggable v-model="dragData.zone_nut" group="cards" item-key="id" class="flex-1 min-h-[150px] space-y-3 p-3 border-2 border-dashed border-blue-300 rounded-lg bg-blue-50/50">
+                        <template #item="{element}">
+                            <div class="drag-item bg-white p-3 rounded-lg border border-blue-300 shadow-sm text-sm font-medium text-blue-900 text-center">{{ element.text }}</div>
+                        </template>
+                    </draggable>
+                </div>
+
+                <div class="bg-red-50 rounded-xl p-4 border border-red-200 shadow-sm flex flex-col md:col-span-1 lg:col-span-2">
+                    <h3 class="font-bold text-red-800 text-lg mb-3 text-center border-b border-red-200 pb-2">🟢 BỤNG SÓNG</h3>
+                    <draggable v-model="dragData.zone_bung" group="cards" item-key="id" class="flex-1 min-h-[150px] space-y-3 p-3 border-2 border-dashed border-red-300 rounded-lg bg-red-50/50">
+                        <template #item="{element}">
+                            <div class="drag-item bg-white p-3 rounded-lg border border-red-300 shadow-sm text-sm font-medium text-red-900 text-center">{{ element.text }}</div>
+                        </template>
+                    </draggable>
+                </div>
+            </div>
+
+            <div class="flex flex-col items-center mt-2">
+                <button @click="checkDragDrop" class="px-8 py-3 bg-indigo-600 text-white font-bold rounded-lg shadow hover:bg-indigo-700 transition-colors">
+                    Kiểm tra kết quả
+                </button>
+                <div v-if="dragFeedback" :class="['mt-4 px-6 py-3 rounded-lg font-semibold w-full text-center max-w-2xl border', dragIsCorrect ? 'bg-green-100 text-green-800 border-green-300' : 'bg-red-100 text-red-800 border-red-300']">
+                    {{ dragFeedback }}
+                </div>
+            </div>
+        </div>
+
+        <div v-show="activeTab === 2" class="animate-fade-in space-y-6">
+            <h2 class="text-2xl font-bold text-blue-800 border-b pb-2">Lý thuyết cốt lõi: Sóng dừng</h2>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="bg-slate-50 p-5 rounded-xl border border-slate-200 shadow-sm">
+                    <h3 class="font-bold text-blue-800 text-lg mb-3 flex items-center">
+                        <span class="bg-blue-200 text-blue-800 rounded-full w-7 h-7 flex items-center justify-center mr-2 text-sm">1</span>
+                        Hiện tượng Sóng dừng
+                    </h3>
+                    <p class="text-gray-700 leading-relaxed mb-2 text-sm">
+                        Khi cho một đầu sợi dây đàn hồi dao động (bằng bộ rung), đầu kia giữ cố định, ta thấy trên dây xuất hiện những điểm luôn <strong>đứng yên (Nút sóng)</strong> xen kẽ với những điểm dao động với <strong>biên độ cực đại (Bụng sóng)</strong>. Các bụng phình to ra tạo thành hình ảnh các "thoi" hay "múi" sóng nối tiếp nhau.
+                    </p>
+                </div>
+
+                <div class="bg-indigo-50 p-5 rounded-xl border border-indigo-200 shadow-sm">
+                    <h3 class="font-bold text-indigo-800 text-lg mb-3 flex items-center">
+                        <span class="bg-indigo-200 text-indigo-800 rounded-full w-7 h-7 flex items-center justify-center mr-2 text-sm">2</span>
+                        Bản chất giao thoa
+                    </h3>
+                    <p class="text-indigo-900 leading-relaxed text-sm mb-2">
+                        Sóng dừng là một trường hợp đặc biệt của <strong>hiện tượng giao thoa sóng</strong>. Xảy ra do sự chồng chất của <strong>sóng tới</strong> và <strong>sóng phản xạ</strong> truyền trên cùng một phương.
+                    </p>
+                    <ul class="list-disc pl-5 text-sm text-indigo-800 space-y-1">
+                        <li><strong>Nút sóng:</strong> Nơi 2 sóng ngược pha $\rightarrow$ triệt tiêu nhau.</li>
+                        <li><strong>Bụng sóng:</strong> Nơi 2 sóng cùng pha $\rightarrow$ tăng cường nhau.</li>
+                    </ul>
+                </div>
+
+                <div class="bg-green-50 p-5 rounded-xl border border-green-200 shadow-sm math-box">
+                    <h3 class="font-bold text-green-800 text-lg mb-3 flex items-center">
+                        <span class="bg-green-200 text-green-800 rounded-full w-7 h-7 flex items-center justify-center mr-2 text-sm">3</span>
+                        Đặc điểm khoảng cách
+                    </h3>
+                    <p class="text-green-900 text-sm mb-3">Khoảng cách giữa hai nút liên tiếp hoặc hai bụng liên tiếp bằng một nửa bước sóng:</p>
+                    <div class="bg-white p-2 rounded border border-green-300 text-center font-bold text-lg mb-3">
+                        $$d = \frac{\lambda}{2}$$
+                    </div>
+                    <p class="text-green-900 text-sm mb-2">Khoảng cách giữa một nút và một bụng liền kề bằng một phần tư bước sóng:</p>
+                    <div class="bg-white p-2 rounded border border-green-300 text-center font-bold text-lg">
+                        $$d = \frac{\lambda}{4}$$
+                    </div>
+                </div>
+
+                <div class="bg-red-50 p-5 rounded-xl border border-red-200 shadow-sm">
+                    <h3 class="font-bold text-red-800 text-lg mb-3 flex items-center">
+                        ⚠️ Lỗi ngộ nhận dễ mắc
+                    </h3>
+                    <p class="text-red-900 text-sm leading-relaxed mb-2">
+                        Nhiều học sinh nghe từ <strong>"Dừng"</strong> thì nghĩ rằng toàn bộ sợi dây bị đơ, không còn dao động. Sự thật là:
+                    </p>
+                    <ul class="list-disc pl-5 text-sm text-red-800 space-y-2">
+                        <li>Cái "dừng" ở đây là <strong>hình dáng lan truyền</strong> của gợn sóng dừng lại, các nút và bụng bị chốt chặt tại các toạ độ cố định.</li>
+                        <li>Tại các <strong>bụng sóng</strong>, phần tử vật chất vẫn dao động lên xuống tại chỗ rất mãnh liệt.</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <div v-show="activeTab === 3" class="animate-fade-in no-select">
+            <h2 class="text-2xl font-bold text-indigo-800 mb-6 text-center border-b pb-2">Mô phỏng Giao thoa tạo Sóng dừng</h2>
+            
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="bg-slate-50 p-5 rounded-xl border border-gray-200 shadow-sm flex flex-col gap-6 h-fit">
+                    <h3 class="text-base font-bold text-gray-800 border-b pb-1">Điều khiển trạng thái</h3>
+                    
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 mb-1 flex justify-between">
+                            <span>Bước sóng ($\lambda$):</span>
+                            <span class="text-blue-600 font-mono">{{ simParams.lambda }} cm</span>
+                        </label>
+                        <input type="range" v-model.number="simParams.lambda" min="20" max="60" step="10" @input="updateWaveChart" class="w-full accent-blue-600">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 mb-1 flex justify-between">
+                            <span>Biên độ sóng tới ($A$):</span>
+                            <span class="text-blue-600 font-mono">{{ simParams.A }} cm</span>
+                        </label>
+                        <input type="range" v-model.number="simParams.A" min="1" max="3" step="0.5" @input="updateWaveChart" class="w-full accent-blue-600">
+                    </div>
+
+                    <div class="bg-indigo-50 p-4 rounded-lg border border-indigo-200 shadow-inner">
+                        <label class="block text-xs font-bold text-indigo-900 mb-2 flex justify-between">
+                            <span>Thời gian trôi ($t/T$):</span>
+                            <span class="text-indigo-700 font-mono">{{ simParams.t.toFixed(2) }} chu kì</span>
+                        </label>
+                        <input type="range" v-model.number="simParams.t" min="0" max="2" step="0.01" @input="updateWaveChart" class="w-full accent-indigo-600">
+                        <p class="text-[10px] text-center mt-2 font-bold text-red-600 italic">Kéo thanh trượt để xem 2 sóng chạy ngược chiều nhau!</p>
+                    </div>
+
+                    <div class="bg-white p-3.5 rounded-lg border border-slate-200 text-xs text-slate-700 space-y-2">
+                        <p class="font-bold text-slate-800 mb-1 border-b pb-1">Chú giải đồ thị:</p>
+                        <div class="flex items-center gap-2">
+                            <div class="w-6 h-0 border-t-2 border-dashed border-blue-500"></div>
+                            <span>Sóng tới (Truyền sang trái)</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <div class="w-6 h-0 border-t-2 border-dashed border-red-500"></div>
+                            <span>Sóng phản xạ (Truyền sang phải)</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <div class="w-6 h-0 border-t-4 border-purple-600"></div>
+                            <span class="font-bold text-purple-700">SÓNG DỪNG (Tổng hợp)</span>
+                        </div>
+                        
+                        <div class="mt-2 p-2 bg-purple-50 rounded border border-purple-100 flex items-center justify-center">
+                            <span class="math-box font-mono font-bold text-purple-900 text-[11px]">$u_{tổng} = u_{tới} + u_{phản\,xạ}$</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="lg:col-span-2 bg-white p-4 rounded-xl border border-gray-200 shadow-md relative flex flex-col justify-between min-h-[480px]">
+                    <div class="flex justify-between items-center mb-2 px-2">
+                        <span class="text-sm font-bold text-slate-600">Đồ thị Giao thoa theo không gian $x$</span>
+                        <span class="text-xs px-2 py-0.5 bg-gray-100 text-gray-500 rounded border font-mono">Vật cản cố định tại $x = 0$</span>
+                    </div>
+                    <div class="flex-1 relative h-[420px]">
+                        <canvas id="interferenceChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div v-show="activeTab === 4" class="animate-fade-in space-y-6">
+            <h2 class="text-2xl font-bold text-blue-800 mb-4 text-center border-b pb-2">Đánh giá & Khắc sâu kiến thức</h2>
+            
+            <div class="space-y-6">
+                <div v-for="(q, qIdx) in quizData" :key="qIdx" class="bg-white p-5 rounded-xl border border-gray-200 shadow-sm hover:shadow-md transition-shadow">
+                    <h3 class="font-bold text-base text-gray-800 mb-3 flex items-start">
+                        <span class="bg-blue-600 text-white rounded-full w-7 h-7 flex items-center justify-center shrink-0 mr-3 mt-0.5 text-xs">{{ qIdx + 1 }}</span>
+                        <span v-html="q.question" class="leading-relaxed"></span>
+                    </h3>
+                    
+                    <div class="space-y-2.5 ml-10">
+                        <label v-for="(opt, optIdx) in q.options" :key="optIdx" 
+                            class="flex items-start p-3 rounded-lg border cursor-pointer text-sm transition-all"
+                            :class="[
+                                q.selected === optIdx ? 'bg-blue-50 border-blue-300' : 'bg-slate-50 border-gray-200 hover:bg-gray-100',
+                                q.checked && opt.isCorrect ? 'ring-2 ring-green-500 bg-green-50' : '',
+                                q.checked && q.selected === optIdx && !opt.isCorrect ? 'ring-2 ring-red-500 bg-red-50' : ''
+                            ]">
+                            <input type="radio" :name="'quiz_ans_' + qIdx" :value="optIdx" v-model="q.selected" :disabled="q.checked" class="mt-0.5 w-4 h-4 text-blue-600">
+                            <span class="ml-3 text-gray-700 font-medium" v-html="opt.text"></span>
+                        </label>
+                    </div>
+
+                    <div class="ml-10 mt-3.5">
+                        <button v-if="!q.checked" @click="checkAnswer(qIdx)" :disabled="q.selected === null" 
+                            class="px-6 py-2 bg-blue-600 text-white font-bold rounded shadow hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed text-xs transition-colors">
+                            Xác nhận chọn
+                        </button>
+
+                        <div v-if="q.checked" class="mt-3 p-4 rounded-lg border-l-4 animate-fade-in text-sm math-box"
+                            :class="q.options[q.selected].isCorrect ? 'bg-green-50 border-green-500 text-green-900' : 'bg-red-50 border-red-500 text-red-900'">
+                            <p class="font-bold flex items-center mb-1">
+                                <span v-if="q.options[q.selected].isCorrect" class="mr-1">✅ ĐÚNG:</span>
+                                <span v-else class="mr-1">❌ SAI LẦM:</span>
+                            </p>
+                            <p v-html="q.options[q.selected].feedback" class="leading-relaxed"></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        const app = Vue.createApp({
+            data() {
+                return {
+                    tabs: [
+                        { id: 1, name: 'Khởi động' },
+                        { id: 2, name: 'Lý thuyết trọng tâm' },
+                        { id: 3, name: 'Mô phỏng Giao thoa' },
+                        { id: 4, name: 'Trắc nghiệm đánh giá' }
+                    ],
+                    activeTab: 1,
+                    
+                    // Tab 1 Data
+                    dragData: {
+                        unassigned: [
+                            { id: 1, text: 'Điểm luôn luôn đứng yên, không dao động.', type: 'nut' },
+                            { id: 2, text: 'Điểm dao động với biên độ cực đại.', type: 'bung' },
+                            { id: 3, text: 'Nơi sóng tới và phản xạ luôn ngược pha, triệt tiêu.', type: 'nut' },
+                            { id: 4, text: 'Nơi sóng tới và phản xạ luôn cùng pha, tăng cường.', type: 'bung' }
+                        ],
+                        zone_nut: [],
+                        zone_bung: []
+                    },
+                    dragFeedback: '',
+                    dragIsCorrect: false,
+
+                    // Tab 3 Data
+                    simParams: {
+                        t: 0.0, // Đo bằng số chu kì T
+                        A: 2.5,
+                        lambda: 40
+                    },
+                    myChart: null, 
+
+                    // Tab 4 Data (Đã escape MathJax đầy đủ với \\)
+                    quizData: [
+                        {
+                            question: 'Bản chất của hiện tượng sóng dừng trên một sợi dây đàn hồi là gì?',
+                            options: [
+                                { text: 'Là sự giao thoa của hai sóng phát ra từ hai nguồn độc lập đặt ở hai đầu dây.', isCorrect: false, feedback: '<b>Sai:</b> Thí nghiệm chỉ cần 1 máy rung (1 nguồn). Sóng thứ hai xuất hiện do sự phản xạ ở đầu dây cố định.' },
+                                { text: 'Là sự giao thoa của sóng tới và sóng phản xạ của chính nó trên cùng một phương truyền.', isCorrect: true, feedback: '<b>Chính xác!</b> Sóng dừng không phải là sóng mới, nó là kết quả của sự giao thoa chồng chất giữa sóng truyền đi và sóng dội ngược lại.' },
+                                { text: 'Là sóng cơ học bị mất hoàn toàn năng lượng nên dừng lại.', isCorrect: false, feedback: '<b>Hiểu sai thuật ngữ:</b> "Dừng" ở đây không có nghĩa là tắt dần hay mất năng lượng. Năng lượng vẫn duy trì sự dao động của các bụng sóng.' },
+                                { text: 'Là hiện tượng cộng hưởng làm đứt sợi dây.', isCorrect: false, feedback: '<b>Sai:</b> Có sự cộng hưởng để tạo bụng lớn, nhưng bản chất tạo hình sóng dừng là giao thoa sóng.' }
+                            ],
+                            selected: null,
+                            checked: false
+                        },
+                        {
+                            question: 'Khi có sóng dừng trên dây, phát biểu nào sau đây về trạng thái của các phần tử vật chất trên dây là ĐÚNG?',
+                            options: [
+                                { text: 'Toàn bộ sợi dây đứng im, không có phần tử nào dao động.', isCorrect: false, feedback: '<b>Lỗi ngộ nhận từ ngữ!</b> Chữ "dừng" chỉ áp dụng cho hình dáng các nút và bụng đứng cố định. Sợi dây không hề đơ cứng.' },
+                                { text: 'Các phần tử tại nút sóng đứng yên, các phần tử tại bụng sóng dao động với biên độ cực đại.', isCorrect: true, feedback: '<b>Rất tốt!</b> Tại nút 2 sóng triệt tiêu nhau nên dây đứng yên, tại bụng 2 sóng tăng cường nên dao động lên xuống mãnh liệt.' },
+                                { text: 'Tất cả các phần tử trên dây đều dao động với cùng một biên độ.', isCorrect: false, feedback: '<b>Sai đặc điểm:</b> Sóng truyền đi thì mọi điểm có cùng biên độ. Nhưng sóng dừng thì biên độ thay đổi tuỳ vị trí (từ 0 tại nút đến Max tại bụng).' },
+                                { text: 'Các phần tử vật chất bị dồn về phía hai đầu sợi dây.', isCorrect: false, feedback: '<b>Sai bản chất sóng cơ:</b> Phần tử vật chất chỉ dao động tại chỗ, không bao giờ bị dồn đi theo chiều sóng.' }
+                            ],
+                            selected: null,
+                            checked: false
+                        },
+                        {
+                            question: 'Khoảng cách giữa hai nút sóng liên tiếp (hoặc hai bụng sóng liên tiếp) trong hiện tượng sóng dừng bằng:',
+                            options: [
+                                { text: 'Một bước sóng ($\\lambda$).', isCorrect: false, feedback: '<b>Lỗi nhầm lẫn:</b> Khoảng cách 2 đỉnh của sóng chạy là $\\lambda$. Nhưng khoảng cách 2 bụng (1 múi) của sóng dừng chỉ bằng một nửa.' },
+                                { text: 'Một phần tư bước sóng ($\\lambda/4$).', isCorrect: false, feedback: '<b>Sai:</b> $\\lambda/4$ là khoảng cách giữa 1 nút và 1 bụng liền kề.' },
+                                { text: 'Một nửa bước sóng ($\\lambda/2$).', isCorrect: true, feedback: '<b>Chính xác!</b> Chiều dài của một "múi sóng" (khoảng cách giữa 2 nút kẹp 2 bên) là $d = \\frac{\\lambda}{2}$.' },
+                                { text: 'Hai lần bước sóng ($2\\lambda$).', isCorrect: false, feedback: '<b>Sai số liệu:</b> Hãy ghi nhớ hình ảnh "một múi sóng dài nửa bước sóng".' }
+                            ],
+                            selected: null,
+                            checked: false
+                        },
+                        {
+                            question: 'Nút sóng (điểm luôn đứng yên không dao động) được hình thành tại những vị trí mà:',
+                            options: [
+                                { text: 'Sóng tới và sóng phản xạ luôn cùng pha với nhau.', isCorrect: false, feedback: '<b>Sai điều kiện:</b> Cùng pha thì 2 sóng sẽ cộng gộp lại tạo thành BỤNG SÓNG (biên độ cực đại).' },
+                                { text: 'Sóng tới và sóng phản xạ luôn ngược pha với nhau.', isCorrect: true, feedback: '<b>Chính xác!</b> Theo nguyên lí chồng chất, để một điểm luôn có li độ bằng 0 (đứng im), thì sóng tới đẩy lên bao nhiêu sóng phản xạ phải kéo xuống bấy nhiêu $\\rightarrow$ Chúng phải ngược pha nhau hoàn toàn.' },
+                                { text: 'Chỉ có sóng phản xạ tồn tại mà không có sóng tới.', isCorrect: false, feedback: '<b>Sai logic:</b> Phải có cả hai sóng giao thoa thì mới hình thành được nút và bụng.' },
+                                { text: 'Sóng tới và sóng phản xạ vuông pha với nhau.', isCorrect: false, feedback: '<b>Sai điều kiện:</b> Vuông pha không thể triệt tiêu li độ của nhau mọi lúc để tạo ra điểm đứng yên.' }
+                            ],
+                            selected: null,
+                            checked: false
+                        }
+                    ]
+                }
+            },
+            methods: {
+                switchTab(tabId) {
+                    this.activeTab = tabId;
+                    this.triggerMathJax();
+                    if (tabId === 3) {
+                        setTimeout(() => {
+                            if (!this.myChart) {
+                                this.initChart();
+                            } else {
+                                this.myChart.resize();
+                            }
+                            this.updateWaveChart();
+                        }, 50);
+                    }
+                },
+                
+                checkDragDrop() {
+                    if (this.dragData.unassigned.length > 0) {
+                        this.dragFeedback = 'Vui lòng sắp xếp hết 4 thẻ vào 2 nhóm trước khi nộp bài!';
+                        this.dragIsCorrect = false;
+                        return;
+                    }
+                    const errNut = this.dragData.zone_nut.some(item => item.type !== 'nut');
+                    const errBung = this.dragData.zone_bung.some(item => item.type !== 'bung');
+
+                    if (errNut || errBung) {
+                        this.dragFeedback = 'Có thẻ bị xếp sai vị trí! Hãy nhớ: Đứng yên = Nút = Ngược pha triệt tiêu; Dao động mạnh = Bụng = Cùng pha tăng cường.';
+                        this.dragIsCorrect = false;
+                    } else {
+                        this.dragFeedback = 'Tuyệt vời! Bạn đã phân biệt cực kì chuẩn xác bản chất của Nút và Bụng sóng.';
+                        this.dragIsCorrect = true;
+                    }
+                },
+
+                triggerMathJax() {
+                    this.$nextTick(() => {
+                        if (typeof MathJax !== 'undefined' && MathJax.typesetPromise) {
+                            MathJax.typesetPromise().catch((err) => console.log('MathJax Error:', err));
+                        }
+                    });
+                },
+
+                checkAnswer(qIdx) {
+                    this.quizData[qIdx].checked = true;
+                    this.triggerMathJax();
+                },
+
+                // Khởi tạo đồ thị mô phỏng 3 đường sóng
+                initChart() {
+                    const ctx = document.getElementById('interferenceChart').getContext('2d');
+                    
+                    this.myChart = Vue.markRaw(new Chart(ctx, {
+                        type: 'line',
+                        data: {
+                            datasets: [
+                                {
+                                    // Sóng Tới (Màu xanh, nét đứt)
+                                    label: 'Sóng tới',
+                                    data: [],
+                                    borderColor: 'rgba(59, 130, 246, 0.7)', // Blue
+                                    borderWidth: 2,
+                                    borderDash: [5, 5],
+                                    pointRadius: 0,
+                                    showLine: true,
+                                    tension: 0.3
+                                },
+                                {
+                                    // Sóng Phản Xạ (Màu đỏ, nét đứt)
+                                    label: 'Sóng phản xạ',
+                                    data: [],
+                                    borderColor: 'rgba(239, 68, 68, 0.7)', // Red
+                                    borderWidth: 2,
+                                    borderDash: [5, 5],
+                                    pointRadius: 0,
+                                    showLine: true,
+                                    tension: 0.3
+                                },
+                                {
+                                    // Sóng Dừng Tổng hợp (Màu tím, nét liền đậm)
+                                    label: 'Sóng dừng',
+                                    data: [],
+                                    borderColor: 'rgba(126, 34, 206, 1)', // Purple 700
+                                    backgroundColor: 'rgba(168, 85, 247, 0.1)',
+                                    borderWidth: 4,
+                                    pointRadius: 0,
+                                    showLine: true,
+                                    fill: true,
+                                    tension: 0.3
+                                },
+                                {
+                                    // Trục cân bằng
+                                    label: 'Trục cân bằng',
+                                    data: [{x: 0, y: 0}, {x: 120, y: 0}],
+                                    borderColor: 'rgba(148, 163, 184, 0.5)',
+                                    borderWidth: 1,
+                                    pointRadius: 0,
+                                    showLine: true
+                                },
+                                {
+                                    // Điểm chốt cố định tại x=0
+                                    label: 'Vật cản cố định',
+                                    data: [{x: 0, y: 0}],
+                                    backgroundColor: 'rgba(0, 0, 0, 1)',
+                                    pointRadius: 8,
+                                    pointStyle: 'rectRot',
+                                    showLine: false
+                                }
+                            ]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            animation: false, // Update real-time mượt mà
+                            scales: {
+                                x: {
+                                    type: 'linear',
+                                    min: 0,
+                                    max: 120, // Độ dài dây 120cm
+                                    title: { display: true, text: 'Khoảng cách x trên dây (cm)', font: { size: 12, weight: 'bold' } },
+                                    ticks: { stepSize: 20 }
+                                },
+                                y: {
+                                    type: 'linear',
+                                    min: -8,
+                                    max: 8,
+                                    title: { display: true, text: 'Li độ dao động u (cm)', font: { size: 12, weight: 'bold' } },
+                                    grid: { color: 'rgba(0,0,0,0.05)' }
+                                }
+                            },
+                            plugins: {
+                                legend: { display: false },
+                                tooltip: { enabled: false }
+                            }
+                        }
+                    }));
+                },
+
+                updateWaveChart() {
+                    if (!this.myChart) return;
+                    
+                    const t = this.simParams.t; // t/T 
+                    const A = this.simParams.A;
+                    const lamda = this.simParams.lambda;
+                    
+                    const dataToi = [];
+                    const dataPxa = [];
+                    const dataTong = [];
+
+                    // Khảo sát các điểm trên sợi dây từ x = 0 (vật cản) đến x = 120 cm
+                    for (let x = 0; x <= 120; x += 1) {
+                        
+                        // Chiều sóng tới: Giả sử chạy từ phải (máy rung) về trái (tường x=0)
+                        // Phương trình tại x: u_toi = A * cos(2.pi.t + 2.pi.x/lamda)
+                        let u_toi = A * Math.cos(2 * Math.PI * t + 2 * Math.PI * x / lamda);
+
+                        // Chiều sóng phản xạ: Đập tường x=0 dội lại sang phải, bị ngược pha (thêm dấu trừ)
+                        // Phương trình: u_pxa = -A * cos(2.pi.t - 2.pi.x/lamda)
+                        let u_pxa = -A * Math.cos(2 * Math.PI * t - 2 * Math.PI * x / lamda);
+
+                        // Nguyên lí chồng chất giao thoa
+                        let u_tong = u_toi + u_pxa;
+
+                        dataToi.push({ x: x, y: u_toi });
+                        dataPxa.push({ x: x, y: u_pxa });
+                        dataTong.push({ x: x, y: u_tong });
+                    }
+
+                    // Gán vào Datasets
+                    this.myChart.data.datasets[0].data = dataToi;
+                    this.myChart.data.datasets[1].data = dataPxa;
+                    this.myChart.data.datasets[2].data = dataTong;
+
+                    this.myChart.update('none');
+                }
+            },
+            mounted() {
+                this.triggerMathJax();
+            }
+        });
+
+        app.component('draggable', window.vuedraggable);
+        app.mount('#app');
+    </script>
+</body>
+</html>
